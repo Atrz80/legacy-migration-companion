@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legacy Migration Companion</title>
+<style>
+  :root { color-scheme: dark;
+    --bg:#0b1020; --panel:#131a2e; --panel2:#1a2340; --line:#2a3560;
+    --text:#e8ecf8; --muted:#93a0c4; --accent:#5ea8ff; --good:#3fb950;
+    --warn:#e3b341; --bad:#f85149; --brand-a:#0f766e; --brand-b:#155e75; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin:0;
+    background: radial-gradient(120% 90% at 50% 0%, #16204a 0%, var(--bg) 60%);
+    color: var(--text); min-height: 100vh; }
+  header { padding: 12px 14px 10px; position: sticky; top:0; z-index:5;
+    background: linear-gradient(180deg, rgba(11,16,32,.97), rgba(11,16,32,.92));
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  main { padding: 10px 14px 24px; max-width: 720px; margin: 0 auto; }
+  body.compact { font-size: 13px; }
+  body.compact main, body.compact header { padding: 8px 10px; }
+
+  /* ---------- companion header: avatar + live state ---------- */
+  .companion { display:flex; gap:12px; align-items:center; }
+  .avatar-wrap { position:relative; flex:0 0 auto; width:76px; height:76px; }
+  body.compact .avatar-wrap { width:60px; height:60px; }
+  .avatar { width:100%; height:100%; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+  .mood-badge { position:absolute; right:-4px; top:-4px; min-width:22px; height:22px;
+    padding:0 5px; border-radius:999px; background:var(--panel2); border:1px solid var(--line);
+    font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .companion h1 { font-size:16px; margin:0; letter-spacing:.01em; }
+  body.compact .companion h1 { font-size:14px; }
+  .state-line { color:var(--muted); font-size:12.5px; margin-top:2px; min-height:16px; }
+  .state-line b { color:var(--text); }
+  .thinking-dots::after { content:""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  .sub { color:var(--muted); font-size:12px; margin-top:3px; word-break:break-word; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 2px; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:999px; padding:6px 12px; cursor:pointer; font-size:12.5px;
+    transition: transform .08s ease, background .15s ease; }
+  button:hover { background:#232f57; } button:active { transform: scale(.97); }
+  button.primary { background:linear-gradient(90deg, var(--brand-a), var(--brand-b));
+    border-color:transparent; font-weight:600; }
+  #screenbar { font-size:12px; color:var(--muted); margin-top:8px; }
+  #screenbar .dot { display:inline-block; width:9px; height:9px; border-radius:50%;
+    margin-right:6px; background:#5b6a94; vertical-align:-1px; }
+  #screenbar .dot.on { background:var(--good); box-shadow:0 0 8px var(--good); animation:pulse 2s infinite; }
+  #screenbar .dot.paused { background:var(--warn); }
+  @keyframes pulse { 50% { opacity:.55; } }
+  #screenbar .err { color:var(--bad); margin-top:4px; }
+
+  /* ---------- avatar moods (real activity drives the class) ---------- */
+  .avatar .eye { transition: all .25s ease; transform-origin:center; }
+  .avatar .mouth { transition: all .25s ease; }
+  .avatar .antenna-light { fill:#5ea8ff; }
+  .mood-watching .avatar { animation: bob 3.2s ease-in-out infinite; }
+  .mood-watching .eye { animation: blink 4.6s infinite; }
+  .mood-thinking .avatar { animation: tilt 1.1s ease-in-out infinite; }
+  .mood-thinking .antenna-light { fill:var(--warn); animation:pulse .7s infinite; }
+  .mood-happy .avatar { animation: bounce .55s ease-in-out 4; }
+  .mood-happy .antenna-light { fill:var(--good); }
+  .mood-doubting .avatar { animation: tilt 2.2s ease-in-out infinite; }
+  .mood-doubting .antenna-light { fill:var(--warn); }
+  .mood-alert .avatar { animation: shake .4s ease-in-out 3; }
+  .mood-alert .antenna-light { fill:var(--bad); animation:pulse .5s infinite; }
+  .mood-paused .avatar, .mood-off .avatar { filter: grayscale(.7) drop-shadow(0 6px 14px rgba(0,0,0,.45)); opacity:.75; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  @keyframes blink { 0%,92%,100% { transform: scaleY(1);} 95% { transform: scaleY(.12);} }
+  @keyframes tilt { 25% { transform: rotate(-4deg);} 75% { transform: rotate(4deg);} }
+  @keyframes bounce { 50% { transform: translateY(-7px) scale(1.03);} }
+  @keyframes shake { 25% { transform: translateX(-3px);} 75% { transform: translateX(3px);} }
+
+  /* ---------- chat feed ---------- */
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:16px 0 6px; }
+  #feed { display:flex; flex-direction:column; gap:10px; }
+  .bubble-row { display:flex; gap:8px; align-items:flex-end; animation: pop .35s ease both; }
+  @keyframes pop { from { opacity:0; transform: translateY(8px) scale(.98);} }
+  .mini-avatar { flex:0 0 auto; width:30px; height:30px; }
+  .bubble { background:var(--panel); border:1px solid var(--line); border-radius:16px 16px 16px 4px;
+    padding:9px 12px; max-width: calc(100% - 40px); box-shadow:0 4px 14px rgba(0,0,0,.28); }
+  .bubble .meta { font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);
+    display:flex; gap:8px; flex-wrap:wrap; margin-bottom:3px; }
+  .bubble .msg { white-space:pre-wrap; line-height:1.45; word-break:break-word; }
+  .bubble pre { background:#0a0f22; border:1px solid var(--line); border-radius:10px;
+    padding:8px 10px; overflow-x:auto; font-size:12px; margin:7px 0 5px; }
+  .bubble .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
+  .bubble.mood-happy { border-color:rgba(63,185,80,.65); background:linear-gradient(180deg,#12291c,var(--panel)); }
+  .bubble.mood-alert { border-color:rgba(248,81,73,.6); background:linear-gradient(180deg,#2c1620,var(--panel)); }
+  .bubble.mood-doubting { border-color:rgba(227,179,65,.65); background:linear-gradient(180deg,#2a2412,var(--panel)); }
+  .bubble.mood-watching { border-color:rgba(94,168,255,.45); }
+  .bubble-row.you { flex-direction:row-reverse; }
+  .bubble-row.you .bubble { border-radius:16px 16px 4px 16px;
+    background:linear-gradient(135deg, var(--brand-a), var(--brand-b)); border-color:transparent; }
+  .empty { color:var(--muted); font-size:13px; border:1px dashed var(--line);
+    border-radius:14px; padding:14px; text-align:center; }
+
+  .card { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0; background:var(--panel); }
+  .card pre { background:#0a0f22; border:1px solid var(--line); border-radius:8px; padding:8px; overflow-x:auto; font-size:12px; }
+  .sev-BLOCKER { color:var(--bad); font-weight:700; }
+  .sev-WARNING { color:var(--warn); font-weight:700; }
+  .sev-INFO { color:var(--accent); font-weight:700; }
+  .done { color:var(--good); } .todo { color:var(--muted); }
+  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  .ask-row { display:flex; gap:8px; margin-top:10px; }
+  input[type=text] { flex:1; padding:8px 12px; background:#0a0f22; color:var(--text);
+    border:1px solid var(--line); border-radius:999px; min-width:0; }
+</style>
+</head>
+<body>
+<div id="app" class="mood-off">
+<header>
+  <div class="companion">
+    <div class="avatar-wrap" aria-hidden="true">
+      <!-- Neutral robot companion avatar. -->
+      <svg class="avatar" viewBox="0 0 100 100" role="img" aria-label="Companion avatar">
+        <line x1="50" y1="8" x2="50" y2="20" stroke="#93a0c4" stroke-width="3" stroke-linecap="round"/>
+        <circle class="antenna-light" cx="50" cy="7" r="5"/>
+        <rect x="14" y="34" width="8" height="18" rx="4" fill="#2a3560"/>
+        <rect x="78" y="34" width="8" height="18" rx="4" fill="#2a3560"/>
+        <rect x="20" y="20" width="60" height="46" rx="16" fill="#1a2340" stroke="#3b4a85" stroke-width="2"/>
+        <rect x="27" y="28" width="46" height="30" rx="12" fill="#0a0f22"/>
+        <circle class="eye" id="eyeL" cx="41" cy="42" r="4.6" fill="#7cc4ff"/>
+        <circle class="eye" id="eyeR" cx="59" cy="42" r="4.6" fill="#7cc4ff"/>
+        <path class="mouth" id="mouth" d="M42 52 Q50 57 58 52" stroke="#7cc4ff" stroke-width="3"
+              fill="none" stroke-linecap="round"/>
+        <path d="M30 100 L34 72 Q50 64 66 72 L70 100 Z" fill="#0f766e"/>
+      </svg>
+      <div class="mood-badge" id="moodBadge">💤</div>
+    </div>
+    <div>
+      <h1>Legacy Migration Companion</h1>
+      <div class="state-line" id="stateLine"><b>Connecting…</b></div>
+      <div class="sub" id="status">Screen pair programming — you code anywhere, I watch and speak up.</div>
+    </div>
+  </div>
+  <div class="row">
+    <button id="float" class="primary" title="Always-on-top floating window (Chrome/Edge)">Float ⧉</button>
+    <button id="screenToggle" hidden>Pause screen watching</button>
+    <button id="validate" hidden>Validate build</button>
+  </div>
+  <div class="sub" id="floatNote"></div>
+  <div id="screenbar">Screen watching: checking…</div>
+</header>
+<main>
+  <h2>Live advice</h2>
+  <div id="feed"><div class="empty" id="feedEmpty">Nothing yet — start coding and I will tap you on the shoulder when I spot something.</div></div>
+
+  <div id="projectSections" hidden>
+    <h2>Migration checklist</h2>
+    <div id="checklist"></div>
+    <h2>Open findings</h2>
+    <div id="findings"></div>
+  </div>
+
+  <details>
+    <summary>Ask something (optional — I advise on my own)</summary>
+    <div id="chatlog" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+    <div class="ask-row">
+      <input type="text" id="question" placeholder="e.g. what are the blockers?">
+      <button id="ask">Ask</button>
+    </div>
+  </details>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => (s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Avatar moods: driven by real activity — screen status polling (watching /
+   thinking / paused) and the mood stamped on each advice event. A transient
+   mood (happy/doubting/alert) settles back to watching after a while. */
+const MOODS = {
+  watching: {badge:'👀', label:'Watching your screen'},
+  thinking: {badge:'🤔', label:'Thinking about what I just saw'},
+  happy:    {badge:'🎉', label:'That looks right!'},
+  doubting: {badge:'🧐', label:'Not sure — let me check'},
+  alert:    {badge:'⚠️', label:'Careful, something needs fixing'},
+  paused:   {badge:'⏸️', label:'Paused — not looking at your screen'},
+  off:      {badge:'💤', label:'Screen watching is off'}
+};
+const MOUTHS = {
+  watching:'M42 52 Q50 57 58 52', thinking:'M44 54 Q50 51 56 54',
+  happy:'M40 50 Q50 60 60 50', doubting:'M43 55 Q50 52 57 55',
+  alert:'M42 56 Q50 50 58 56', paused:'M44 54 L56 54', off:'M44 54 L56 54'
+};
+let currentMood = 'off', moodTimer = null;
+function setMood(mood, sticky) {
+  if (!MOODS[mood]) mood = 'watching';
+  currentMood = mood;
+  $('app').className = 'mood-' + mood;
+  $('moodBadge').textContent = MOODS[mood].badge;
+  $('mouth').setAttribute('d', MOUTHS[mood]);
+  const line = $('stateLine');
+  line.innerHTML = '<b>' + esc(MOODS[mood].label) + '</b>'
+    + (mood === 'thinking' ? '<span class="thinking-dots"></span>' : '');
+  clearTimeout(moodTimer);
+  if (!sticky && ['happy','doubting','alert'].includes(mood)) {
+    moodTimer = setTimeout(() => { if (currentMood === mood) refreshScreen(); }, 25000);
+  }
+}
+
+async function refresh() {
+  const status = await (await fetch('/api/status')).json();
+  const local = !!status.projectScanEnabled;
+  $('projectSections').hidden = !local;
+  $('validate').hidden = !local;
+  $('status').textContent = local
+    ? status.projectDir + ' · ' + status.openFindings + ' open finding(s), ' + status.blockers + ' blocker(s)'
+    : 'Screen-only mode: no local project needed — advice comes from your screen.';
+  if (!local) return;
+  const checklist = await (await fetch('/api/checklist')).json();
+  $('checklist').innerHTML = checklist.items.map(i =>
+    `<div class="${i.done ? 'done' : 'todo'}">${i.done ? '☑' : '☐'} ${esc(i.label)}${i.done ? '' : ' (' + i.remaining + ')'}</div>`).join('');
+  const findings = await (await fetch('/api/findings')).json();
+  $('findings').innerHTML = findings.length ? findings.map(f => `
+    <div class="card">
+      <span class="sev-${f.severity}">${f.severity}</span> <b>${esc(f.ruleId)}</b>
+      <div>${esc(f.file)}:${f.line}</div><div>${esc(f.explanation)}</div>
+      <div><b>Do:</b> ${esc(f.recommendedStep)}</div>
+      ${f.suggestedCode ? `<pre>${esc(f.suggestedCode)}</pre><button onclick="copyCode(this)">Copy</button>` : ''}
+    </div>`).join('') : '<div class="card">No open findings. Run the build and tests.</div>';
+}
+function copyCode(btn) {
+  const pre = btn.closest('.bubble,.card')?.querySelector('pre') || btn.previousElementSibling;
+  navigator.clipboard.writeText(pre.textContent);
+  btn.textContent = 'Copied ✓';
+  setTimeout(() => btn.textContent = 'Copy', 1500);
+}
+function checkOnline(btn) {
+  // Honest by design: the companion suggested the query, the human opens it.
+  window.open('https://duckduckgo.com/?q=' + encodeURIComponent(btn.dataset.query), '_blank', 'noopener');
+}
+const feed = $('feed');
+const events = new EventSource('/api/events');
+events.onmessage = e => addCard(JSON.parse(e.data));
+['scan','change','fixed','new-finding','advice','validation','git','warning','screen','screen-advice']
+ .forEach(t => events.addEventListener(t, e => addCard(JSON.parse(e.data))));
+// Render a message, turning ``` fences into copyable code blocks.
+function renderMessage(text) {
+  const parts = String(text ?? '').split(/```(?:[a-zA-Z]*)\n?/);
+  return parts.map((part, i) => i % 2 === 1
+    ? `<pre>${esc(part.replace(/\n$/, ''))}</pre><div class="actions"><button onclick="copyCode(this)">Copy snippet</button></div>`
+    : (part.trim() ? `<div class="msg">${esc(part.trim())}</div>` : '')).join('');
+}
+function miniAvatar() {
+  return `<svg class="mini-avatar" viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="20" y="20" width="60" height="46" rx="16" fill="#1a2340" stroke="#3b4a85" stroke-width="3"/>
+    <circle cx="41" cy="42" r="5" fill="#7cc4ff"/><circle cx="59" cy="42" r="5" fill="#7cc4ff"/>
+    <path d="M42 52 Q50 57 58 52" stroke="#7cc4ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M30 100 L34 72 Q50 64 66 72 L70 100 Z" fill="#0f766e"/></svg>`;
+}
+function addCard(ev) {
+  $('feedEmpty')?.remove();
+  const mood = ev.mood || 'watching';
+  const div = document.createElement('div');
+  div.className = 'bubble-row';
+  div.innerHTML = miniAvatar() + `<div class="bubble mood-${esc(mood)}">
+      <div class="meta"><span>${esc(ev.type)}</span><span>${new Date(ev.at).toLocaleTimeString()}</span></div>`
+    + renderMessage(ev.message)
+    + (ev.searchQuery
+        ? `<div class="actions"><button class="primary" data-query="${esc(ev.searchQuery)}"
+             onclick="checkOnline(this)">Check online 🔎</button>
+           <span class="sub">I have not searched yet — this opens the query I suggest.</span></div>`
+        : '')
+    + `</div>`;
+  feed.prepend(div);
+  while (feed.children.length > 60) feed.lastChild.remove();
+  if (ev.type === 'screen-advice' || ['happy','doubting','alert'].includes(mood)) setMood(mood);
+  refresh();
+}
+async function refreshScreen() {
+  try {
+    const s = await (await fetch('/api/screen/status')).json();
+    const btn = $('screenToggle');
+    btn.hidden = !s.enabled;
+    btn.textContent = s.paused ? 'Resume screen watching' : 'Pause screen watching';
+    btn.onclick = async () => { await fetch('/api/screen/' + (s.paused ? 'resume' : 'pause'), {method:'POST'}); refreshScreen(); };
+    const state = !s.configured ? 'off (start with --companion.screen.enabled=true)'
+      : !s.enabled ? 'enabled but no desktop available'
+      : s.paused ? 'paused' : 'watching your screen';
+    const dot = s.enabled && !s.paused ? 'on' : (s.paused ? 'paused' : '');
+    const last = s.lastAnalysisAt ? ' · last analysis ' + new Date(s.lastAnalysisAt).toLocaleTimeString() : '';
+    const brain = s.aiEnabled ? 'AI · ' + s.model + ' (rules fallback)' : 'rules only';
+    $('screenbar').innerHTML = `<span class="dot ${dot}"></span><b>Screen:</b> ${esc(state)}`
+      + (s.enabled ? ` · every ${s.intervalSeconds}s · advice: ${esc(brain)} · last source: ${esc(s.lastSource)}${last}` : '')
+      + (s.lastError ? `<div class="err">${esc(s.lastError)}</div>` : '');
+    // Avatar follows real activity; do not stomp a fresh transient mood
+    // unless the backend says thinking/paused/off.
+    const activity = s.activity || (s.paused ? 'paused' : s.enabled ? 'watching' : 'off');
+    if (['thinking','paused','off'].includes(activity) || !['happy','doubting','alert'].includes(currentMood)) {
+      setMood(activity, ['paused','off'].includes(activity));
+    }
+  } catch (e) { /* app restarting; next poll retries */ }
+}
+setInterval(refreshScreen, 1500);
+refreshScreen();
+$('validate').onclick = async () => {
+  $('validate').disabled = true;
+  await fetch('/api/validate', {method:'POST'});
+  $('validate').disabled = false;
+  refresh();
+};
+$('ask').onclick = async () => {
+  const q = $('question').value.trim();
+  if (!q) return;
+  $('chatlog').innerHTML += `<div class="bubble-row you"><div class="bubble"><div class="msg">${esc(q)}</div></div></div>`;
+  setMood('thinking');
+  const a = await (await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({question:q})})).json();
+  $('chatlog').innerHTML += `<div class="bubble-row">${miniAvatar()}<div class="bubble mood-${esc(a.mood || 'watching')}">
+    <div class="meta"><span>companion · ${esc(a.source)}</span></div>${renderMessage(a.text)}</div></div>`;
+  setMood(a.mood || 'watching');
+  $('question').value = '';
+};
+// Floating always-on-top panel: Document Picture-in-Picture (Chrome/Edge).
+if (new URLSearchParams(location.search).has('float')) document.body.classList.add('compact');
+$('float').onclick = async () => {
+  if ('documentPictureInPicture' in window) {
+    try {
+      const pip = await documentPictureInPicture.requestWindow({width:380, height:640});
+      [...document.querySelectorAll('style')].forEach(s => pip.document.head.append(s.cloneNode(true)));
+      pip.document.body.classList.add('compact');
+      const app = $('app');
+      pip.document.body.append(app);
+      $('floatNote').textContent = 'Floating window open — it stays on top while you code.';
+      pip.addEventListener('pagehide', () => { document.body.prepend(app); $('floatNote').textContent = ''; });
+      return;
+    } catch (e) { /* fall through to popup */ }
+  }
+  const popup = window.open(location.pathname + '?float=1', 'companion-float',
+      'width=380,height=640,menubar=no,toolbar=no,location=no,status=no');
+  $('floatNote').textContent = popup
+    ? 'Small window opened. Always-on-top needs Chrome/Edge (Document Picture-in-Picture).'
+    : 'Popup blocked: allow popups for localhost, or use Chrome/Edge for the floating window.';
+};
+refresh();
+</script>
+</body>
+</html>
