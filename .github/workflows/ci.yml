@@ -4,10 +4,34 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: mvn -B verify
+      - name: Build and test
+        run: |
+          set -o pipefail
+          mvn -B verify 2>&1 | tee mvn.log || {
+            echo "::error::Maven verify failed. Last log lines:"
+            tail -n 60 mvn.log | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+            if [ -d target/surefire-reports ]; then
+              grep -l -E 'FAILURE|ERROR' target/surefire-reports/*.txt 2>/dev/null | while read -r report; do
+                echo "::error::Failing report: $report"
+                head -n 40 "$report" | while IFS= read -r line; do
+                  echo "::error::${line//%/%25}"
+                done
+              done
+            fi
+            exit 1
+          }
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
