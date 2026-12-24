@@ -1,0 +1,45 @@
+server:
+  port: 8090
+companion:
+  # OPTIONAL local project directory. Screen-only mode needs none: the code
+  # can live in GitHub Codespaces or any remote IDE, because the companion
+  # watches your screen, not your disk. Set it only to add local scan
+  # findings as extra context:
+  #   --companion.project-dir=/path/to/legacy-app
+  project-dir: ${COMPANION_PROJECT_DIR:}
+  # Command run by the "Validate build" button (only with a local project-dir).
+  validation-command: ${COMPANION_VALIDATION_COMMAND:mvn -o -q compile}
+  # Live screen watching (pair-programming mode): capture -> local OCR ->
+  # diff -> proactive advice. OFF by default for privacy; turn it on with
+  # ONE flag:  --companion.screen.enabled=true
+  # Captures never leave this machine and are deleted after local OCR.
+  screen:
+    enabled: ${COMPANION_SCREEN_ENABLED:false}
+    # How often the screen is captured and OCR'd while you work.
+    interval-seconds: ${COMPANION_SCREEN_INTERVAL:10}
+    # Same visible situation is advised at most once per this window.
+    cooldown-seconds: ${COMPANION_SCREEN_COOLDOWN:120}
+    # Minimum gap between any two proactive advice cards.
+    min-advice-gap-seconds: ${COMPANION_SCREEN_MIN_GAP:20}
+    # Ask the local LLM for screen advice (rule fallback, clearly labelled,
+    # if Ollama is not reachable).
+    ai-enabled: ${COMPANION_SCREEN_AI:true}
+    # Tesseract executable: name on PATH, or full path on Windows, e.g.
+    #   --companion.screen.tesseract-path="C:\Program Files\Tesseract-OCR\tesseract.exe"
+    tesseract-path: ${COMPANION_TESSERACT_PATH:tesseract}
+  # Migration destination. 0 = auto-detect next step.
+  # e.g. --companion.target.boot=4 --companion.target.java=21
+  target:
+    boot: ${COMPANION_TARGET_BOOT:0}
+    java: ${COMPANION_TARGET_JAVA:0}
+  # Local LLM via Ollama. Recommended lightweight code model:
+  #   ollama pull qwen2.5-coder:1.5b     (about 1 GB, runs on CPU)
+  # A bigger model (qwen2.5-coder:3b) gives better advice if RAM allows.
+  ollama:
+    enabled: ${COMPANION_OLLAMA_ENABLED:true}
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_MODEL:qwen2.5-coder:1.5b}
+    timeout-seconds: ${COMPANION_OLLAMA_TIMEOUT:45}
+logging:
+  level:
+    com.atrz80.migrationcompanion: INFO
