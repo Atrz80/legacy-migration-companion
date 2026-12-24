@@ -114,6 +114,48 @@ failure message says what happened and what to do next. Requirements:
 Windows 10/11 (for `winget`, `curl.exe` and `tar.exe`, all shipped with
 Windows) and an internet connection for the first run.
 
+## Windows portable, no admin (start-companion-portable.bat)
+
+No admin rights on the machine, or you simply do not want anything
+installed? Download
+[`start-companion-portable.bat`](start-companion-portable.bat) and
+**double-click it**. It never runs an installer, never touches the
+system `PATH` or the registry: everything it downloads goes into a
+`.companion-tools` folder next to the `.bat`, and every environment
+variable (`JAVA_HOME`, `PATH`, `TESSDATA_PREFIX`, `OLLAMA_MODELS`)
+exists only inside that console window. **Delete `.companion-tools`
+and every download is gone.**
+
+What it fetches, only with your explicit yes at each step, and only
+from official sources:
+
+| Piece | Source | Size | Skipped when |
+|---|---|---|---|
+| Java 21 (Eclipse Temurin zip) | [Adoptium API](https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse) | ~205 MB | Java 21+ already on the PC |
+| Maven 3.9.11 zip | [Apache archive](https://archive.apache.org/dist/maven/maven-3/3.9.11/binaries/apache-maven-3.9.11-bin.zip) | ~9 MB | Maven already on the PC |
+| Companion code | GitHub ZIP of this repo (no Git needed) | small | the `.bat` sits inside a checkout |
+| Ollama zip | [ollama/ollama GitHub releases](https://github.com/ollama/ollama/releases/latest/download/ollama-windows-amd64.zip) | ~1.6–1.8 GB (bundles GPU libraries) | you say no → rules-only advice, labelled |
+| `qwen2.5-coder:1.5b` model | Ollama registry, stored in `.companion-tools\ollama-models` | ~1 GB | you say no → rules-only advice, labelled |
+
+First run with everything accepted: about **3 GB** of downloads.
+Without Ollama and the model: about **215 MB**. Later runs reuse
+`.companion-tools` and download nothing.
+
+One honest exception: **Tesseract OCR has no official portable
+Windows build** (only an installer), and this launcher will not fetch
+binaries from unofficial mirrors. So in portable mode Tesseract is
+optional: it is used if already installed on the PC or if you drop a
+portable copy into `.companion-tools\tesseract\` (`tesseract.exe` plus
+`tessdata`). Without it the panel still opens, but screen advice
+stays off and says so instead of guessing at your screen. If you can
+install software, `start-companion.bat` above sets Tesseract up for
+you via `winget`.
+
+Portable vs installer launcher, in short: the installer one is the
+shortest path on your own PC (winget handles Java, Tesseract and
+Ollama); the portable one changes nothing on the machine and is the
+one to use without admin rights, accepting the Tesseract caveat.
+
 ## Quickstart (screen-only, minimal)
 
 Requires Java 21, Maven, Tesseract and Ollama (details below). No local
