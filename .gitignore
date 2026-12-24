@@ -4,3 +4,5 @@ target/
 *.iml
 .vscode/
 .DS_Store
+.companion-tools/
+legacy-migration-companion/

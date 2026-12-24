@@ -80,6 +80,40 @@ but only as an optional extra.
   is active or paused, when it last analysed your screen, and which brain
   (AI model or rules) gave the last advice.
 
+## Windows one-click (start-companion.bat)
+
+On Windows you do not need to install anything by hand first. Download
+[`start-companion.bat`](start-companion.bat) (or clone the repo and use the
+copy in its root) and **double-click it**. It is a plain `.bat`, so there
+is no PowerShell execution-policy to change and no admin rights needed.
+
+Step by step, the script:
+
+1. Checks for **Java 21+**; if missing, offers to install Microsoft
+   OpenJDK 21 with `winget` — only if you say yes.
+2. Checks for **Maven**; if missing, downloads a portable copy into a
+   local `.companion-tools` folder (no install, no admin).
+3. Gets the code: uses the checkout the script sits in, `git pull`s an
+   existing clone, clones with Git, or — with no Git at all — downloads
+   and unzips the GitHub ZIP.
+4. Checks **Tesseract OCR** (reads your screen locally); if missing,
+   offers a `winget` install. Say no and it still starts, but screen
+   watching will report OCR unavailable.
+5. Checks **Ollama** and the `qwen2.5-coder:1.5b` model (about 1 GB);
+   offers the `winget` install and the model download, starts the
+   Ollama server if needed. Say no and advice comes from the rule
+   engine only, clearly labelled in the panel.
+6. Builds the jar (`mvn -DskipTests package` — tests are skipped here
+   for a fast start; the full suite runs in CI), starts it with
+   `--companion.screen.enabled=true`, opens <http://localhost:8090> in
+   your browser once it answers, and keeps the logs in the window.
+   Press **Ctrl+C** there to stop.
+
+Nothing is installed without your explicit yes at each step, and every
+failure message says what happened and what to do next. Requirements:
+Windows 10/11 (for `winget`, `curl.exe` and `tar.exe`, all shipped with
+Windows) and an internet connection for the first run.
+
 ## Quickstart (screen-only, minimal)
 
 Requires Java 21, Maven, Tesseract and Ollama (details below). No local
