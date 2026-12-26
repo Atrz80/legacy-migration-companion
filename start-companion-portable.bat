@@ -23,7 +23,7 @@ rem  about 215 MB. Tesseract has no official portable build,
 rem  so it is optional here (see step 4).
 rem ============================================================
 
-set "ZIP_URL=https://github.com/Atrz80/legacy-migration-companion/archive/refs/heads/main.zip"
+set "ZIP_URL=https://github.com/ar-engineering-dev/legacy-migration-companion/archive/refs/heads/main.zip"
 set "APP_NAME=legacy-migration-companion"
 set "MODEL=qwen2.5-coder:1.5b"
 set "MAVEN_VERSION=3.9.11"

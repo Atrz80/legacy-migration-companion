@@ -162,7 +162,7 @@ Requires Java 21, Maven, Tesseract and Ollama (details below). No local
 project needed — your code can be in Codespaces:
 
 ```bash
-git clone https://github.com/Atrz80/legacy-migration-companion.git
+git clone https://github.com/ar-engineering-dev/legacy-migration-companion.git
 cd legacy-migration-companion
 mvn spring-boot:run -Dspring-boot.run.arguments="--companion.screen.enabled=true"
 # open http://localhost:8090, click Float, then code in Codespaces/your IDE

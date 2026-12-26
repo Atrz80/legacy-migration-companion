@@ -9,7 +9,7 @@
         <version>3.3.5</version>
         <relativePath/>
     </parent>
-    <groupId>com.atrz80</groupId>
+    <groupId>com.arengineering</groupId>
     <artifactId>legacy-migration-companion</artifactId>
     <version>0.1.0</version>
     <name>legacy-migration-companion</name>
