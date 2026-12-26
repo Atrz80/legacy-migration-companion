@@ -42,4 +42,4 @@ companion:
     timeout-seconds: ${COMPANION_OLLAMA_TIMEOUT:45}
 logging:
   level:
-    com.atrz80.migrationcompanion: INFO
+    com.arengineering.migrationcompanion: INFO

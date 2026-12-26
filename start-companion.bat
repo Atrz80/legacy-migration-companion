@@ -12,8 +12,8 @@ rem  Ollama, asks before installing anything, builds the app
 rem  and starts it with screen watching enabled.
 rem ============================================================
 
-set "REPO_URL=https://github.com/Atrz80/legacy-migration-companion.git"
-set "ZIP_URL=https://github.com/Atrz80/legacy-migration-companion/archive/refs/heads/main.zip"
+set "REPO_URL=https://github.com/ar-engineering-dev/legacy-migration-companion.git"
+set "ZIP_URL=https://github.com/ar-engineering-dev/legacy-migration-companion/archive/refs/heads/main.zip"
 set "APP_NAME=legacy-migration-companion"
 set "MODEL=qwen2.5-coder:1.5b"
 set "MAVEN_VERSION=3.9.11"
